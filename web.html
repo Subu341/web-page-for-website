@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Smart Attendance — Smarter Classrooms</title>
+  <style>
+    :root{--bg1:#c6f0e1;--bg2:#f7d9e6;--card:#ffffff;--accent:#6c63ff}
+    *{box-sizing:border-box;font-family:Inter,system-ui,Arial,sans-serif}
+    body{margin:0;min-height:100vh;background:linear-gradient(135deg,var(--bg1),var(--bg2));color:#222}
+    header{padding:28px 20px;text-align:center}
+    header h1{margin:0;font-size:28px;letter-spacing:0.3px}
+    header p{margin:6px 0 0;color:#2f2f2f88}
+
+    .container{max-width:1000px;margin:18px auto;padding:20px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px}
+    .card{background:var(--card);padding:18px;border-radius:12px;box-shadow:0 8px 20px rgba(19,24,47,0.06)}
+    .card h3{margin:4px 0 8px}
+    .btn{display:inline-block;padding:10px 14px;border-radius:10px;background:linear-gradient(90deg,var(--accent),#2db7ff);color:white;text-decoration:none;border:none;cursor:pointer}
+
+    /* Registration/Form area */
+    .form-wrap{display:flex;gap:20px;flex-wrap:wrap}
+    .left{flex:0 0 260px}
+    .preview{background:#f6f9ff;border-radius:8px;padding:8px;text-align:center}
+    video,canvas{width:100%;border-radius:6px;background:#ddd}
+    form{flex:1}
+    .field{margin-bottom:10px}
+    label{display:block;font-size:13px;margin-bottom:6px}
+    input,select{width:100%;padding:10px;border-radius:8px;border:1px solid #e7e7ef}
+
+    /* small utilities */
+    .muted{color:#666;font-size:13px}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:8px;border-bottom:1px solid #f0f0f4;text-align:left}
+    .ok{color:green}
+    .warn{color:#b35}
+    footer{text-align:center;padding:20px;color:#444}
+
+    @media(max-width:640px){header h1{font-size:20px}.left{flex:1}}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Smart Attendance — Smarter Classrooms (Rural India)</h1>
+    <p>Lightweight demo: Register students with webcam, mark attendance by scanning & simple image compare, view reports. (Works offline in browser)</p>
+  </header>
+
+  <main class="container">
+    <section class="grid">
+      <div class="card">
+        <h3>Register Face</h3>
+        <p class="muted">Register new student by entering details and capturing a face image using your camera.</p>
+        <div style="margin-top:10px">
+          <a class="btn" id="go-register">Start Registration →</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Mark Attendance</h3>
+        <p class="muted">Scan a student's face to mark daily attendance automatically.</p>
+        <div style="margin-top:10px">
+          <a class="btn" id="go-attend">Scan Face →</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Mid-Day Meal</h3>
+        <p class="muted">Quickly mark whether a student received their mid-day meal.</p>
+        <div style="margin-top:10px">
+          <a class="btn" id="go-meal">Meal System →</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Teacher Dashboard</h3>
+        <p class="muted">View attendance summary and registered students.</p>
+        <div style="margin-top:10px">
+          <a class="btn" id="go-dashboard">View Dashboard →</a>
+        </div>
+      </div>
+    </section>
+
+    <hr style="margin:20px 0;border:none;border-top:1px solid rgba(0,0,0,0.06)" />
+
+    <!-- Registration panel -->
+    <section id="register-section" style="display:none" class="card">
+      <h2>Face Registration</h2>
+      <div class="form-wrap">
+        <div class="left">
+          <div class="preview">
+            <video id="reg-video" autoplay muted playsinline></video>
+            <canvas id="reg-canvas" style="display:none"></canvas>
+            <div style="margin-top:8px">
+              <button class="btn" id="reg-start">Start Camera</button>
+              <button class="btn" id="reg-capture">Capture</button>
+            </div>
+            <p class="muted" style="margin-top:8px">Preview & capture a clear, front-facing photo.</p>
+          </div>
+        </div>
+
+        <form id="reg-form">
+          <div class="field"><label>Full Name</label><input id="stu-name" required /></div>
+          <div class="field"><label>Student ID</label><input id="stu-id" required /></div>
+          <div class="field"><label>Class</label><input id="stu-class" placeholder="e.g. 8A" /></div>
+          <div class="field"><label>Parent/Guardian</label><input id="stu-parent" /></div>
+          <div class="field"><label>Notes</label><input id="stu-notes" /></div>
+          <div style="display:flex;gap:10px;align-items:center">
+            <button class="btn" type="submit">Save Registration</button>
+            <div id="reg-msg" class="muted"></div>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Attendance panel -->
+    <section id="attend-section" style="display:none" class="card">
+      <h2>Mark Attendance (Scan)</h2>
+      <div style="display:flex;gap:18px;flex-wrap:wrap">
+        <div style="flex:0 0 340px">
+          <div class="preview">
+            <video id="att-video" autoplay muted playsinline></video>
+            <canvas id="att-canvas" style="display:none"></canvas>
+            <div style="margin-top:8px">
+              <button class="btn" id="att-start">Start Camera</button>
+              <button class="btn" id="att-scan">Scan & Mark</button>
+            </div>
+          </div>
+          <p class="muted">When you press Scan the system will compare the captured face with registered faces and mark attendance when a match is found.</p>
+        </div>
+
+        <div style="flex:1">
+          <h4>Recent Activity</h4>
+          <div id="att-result" class="muted">No scans yet.</div>
+          <h4 style="margin-top:12px">Registered Students</h4>
+          <div id="student-list" style="max-height:240px;overflow:auto"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Meal panel -->
+    <section id="meal-section" style="display:none" class="card">
+      <h2>Mid-Day Meal</h2>
+      <p class="muted">Quickly mark meal distribution after selecting a student.</p>
+      <div style="display:flex;gap:10px;align-items:center">
+        <select id="meal-select"></select>
+        <button class="btn" id="meal-give">Mark Meal Given</button>
+        <div id="meal-msg" class="muted"></div>
+      </div>
+    </section>
+
+    <!-- Dashboard -->
+    <section id="dash-section" style="display:none" class="card">
+      <h2>Teacher Dashboard</h2>
+      <div style="display:flex;gap:18px;flex-wrap:wrap">
+        <div style="flex:1;min-width:260px">
+          <h4>Attendance Today</h4>
+          <table id="att-table"><thead><tr><th>Name</th><th>ID</th><th>Marked</th><th>Meal</th></tr></thead><tbody></tbody></table>
+        </div>
+        <div style="flex:0 0 260px">
+          <h4>Students</h4>
+          <div id="dash-students"></div>
+          <div style="margin-top:10px"><button class="btn" id="clear-data">Clear All Data</button></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>Built for demo — runs fully in your browser using camera & localStorage. </footer>
+
+<script>
+// --- Simple local DB using localStorage ---
+const DB = {
+  key: 'smart_attendance_v1',
+  load(){return JSON.parse(localStorage.getItem(this.key)||'{}')},
+  save(data){localStorage.setItem(this.key,JSON.stringify(data))}
+}
+function ensureDB(){let d=DB.load();if(!d.students)d.students=[];if(!d.attendance)d.attendance=[];if(!d.meals)d.meals=[];DB.save(d);}
+ensureDB();
+
+// --- Utility: start camera ---
+async function startCamera(video){try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});video.srcObject=s;await video.play();return true}catch(e){alert('Camera access denied or unavailable');return false}}
+function stopCamera(video){const s=video.srcObject;if(s){s.getTracks().forEach(t=>t.stop());video.srcObject=null}}
+
+// --- Image helpers ---
+function captureToDataURL(video,canvas,w=200,h=200){canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d');ctx.drawImage(video,0,0,w,h);return canvas.toDataURL('image/jpeg',0.8)}
+function dataURLToImageData(dataURL){return new Promise(res=>{const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=100;c.height=100;const cx=c.getContext('2d');cx.drawImage(img,0,0,100,100);res(cx.getImageData(0,0,100,100));};img.src=dataURL})}
+
+function imageDataToGray(arr){const out=new Float32Array(arr.data.length/4);for(let i=0,j=0;i<arr.data.length;i+=4,j++){out[j]= (arr.data[i]*0.299 + arr.data[i+1]*0.587 + arr.data[i+2]*0.114)/255.0 }return out}
+
+function compareImages(imgDataA,imgDataB){ // mean absolute difference
+  const a=imageDataToGray(imgDataA);const b=imageDataToGray(imgDataB);let s=0;for(let i=0;i<a.length;i++){s+=Math.abs(a[i]-b[i])}return s/a.length}
+
+// --- Registration logic ---
+const regVideo=document.getElementById('reg-video');const regCanvas=document.getElementById('reg-canvas');
+document.getElementById('go-register').addEventListener('click',()=>showSection('register'));
+let regStreamStarted=false
+document.getElementById('reg-start').addEventListener('click',async()=>{if(!regStreamStarted){regStreamStarted=await startCamera(regVideo);document.getElementById('reg-start').textContent='Stop Camera';}else{stopCamera(regVideo);regStreamStarted=false;document.getElementById('reg-start').textContent='Start Camera';}})
+document.getElementById('reg-capture').addEventListener('click',()=>{const url=captureToDataURL(regVideo,regCanvas,300,300);document.getElementById('reg-canvas').style.display='block';const ctx=regCanvas.getContext('2d');const img=new Image();img.onload=()=>{regCanvas.width=200;regCanvas.height=200;ctx.drawImage(img,0,0,200,200)};img.src=url;regCanvas.dataset.photo=url})
+
+document.getElementById('reg-form').addEventListener('submit',async(e)=>{
+  e.preventDefault();const name=document.getElementById('stu-name').value.trim();const id=document.getElementById('stu-id').value.trim();if(!name||!id){document.getElementById('reg-msg').textContent='Name and ID required';return}
+  const db=DB.load();const photo=document.getElementById('reg-canvas').dataset.photo; if(!photo){document.getElementById('reg-msg').textContent='Capture a face first';return}
+  // Save student
+  db.students.push({name, id, class:document.getElementById('stu-class').value, parent:document.getElementById('stu-parent').value, notes:document.getElementById('stu-notes').value, photo, created:Date.now()});
+  DB.save(db);document.getElementById('reg-msg').textContent='Saved ✔';renderStudentList();updateDash();
+})
+
+// --- Attendance scan logic ---
+const attVideo=document.getElementById('att-video');const attCanvas=document.getElementById('att-canvas');let attStreamStarted=false;
+document.getElementById('go-attend').addEventListener('click',()=>showSection('attend'));
+document.getElementById('att-start').addEventListener('click',async()=>{if(!attStreamStarted){attStreamStarted=await startCamera(attVideo);document.getElementById('att-start').textContent='Stop Camera';}else{stopCamera(attVideo);attStreamStarted=false;document.getElementById('att-start').textContent='Start Camera';}})
+
+document.getElementById('att-scan').addEventListener('click',async()=>{
+  const captured=captureToDataURL(attVideo,attCanvas,200,200);document.getElementById('att-result').textContent='Scanning...';
+  const db=DB.load();if(!db.students || db.students.length===0){document.getElementById('att-result').textContent='No registered students';return}
+
+  const capturedData=await dataURLToImageData(captured);
+  let best=null;let bestScore=Infinity;
+  for(const s of db.students){
+    const refData=await dataURLToImageData(s.photo);
+    const score=compareImages(capturedData,refData);
+    if(score<bestScore){bestScore=score;best=s}
+  }
+  // threshold is empirical; lower is better. adjust if needed.
+  if(best && bestScore<0.18){ // matched
+    const today=(new Date()).toISOString().slice(0,10);
+    db.attendance = db.attendance || [];
+    db.attendance.push({id:best.id,name:best.name,date:today,time:new Date().toLocaleTimeString()});
+    DB.save(db);
+    document.getElementById('att-result').innerHTML=`Matched: <strong>${best.name}</strong> (ID: ${best.id}) — score:${bestScore.toFixed(3)} <span class='ok'>Marked ✔</span>`;
+    renderStudentList();updateDash();
+  }else{
+    document.getElementById('att-result').innerHTML=`No good match (best score ${bestScore.toFixed(3)}). Try better lighting or capture a clearer front image.`;
+  }
+})
+
+// --- Meal system ---
+document.getElementById('go-meal').addEventListener('click',()=>showSection('meal'));
+document.getElementById('meal-give').addEventListener('click',()=>{
+  const sel=document.getElementById('meal-select'); const id=sel.value; if(!id){document.getElementById('meal-msg').textContent='Select student';return}
+  const db=DB.load();db.meals=db.meals||[];db.meals.push({id, date:(new Date()).toISOString().slice(0,10), time:new Date().toLocaleTimeString()});DB.save(db);document.getElementById('meal-msg').textContent='Meal marked ✔';updateDash();
+})
+
+// --- Dashboard & rendering ---
+function showSection(k){['register','attend','meal','dash'].forEach(s=>document.getElementById(s+'-section').style.display='none');document.getElementById(k+'-section').style.display='block'}
+
+document.getElementById('go-dashboard').addEventListener('click',()=>showSection('dash'));
+
+function renderStudentList(){const db=DB.load();const el=document.getElementById('student-list');el.innerHTML='';(db.students||[]).forEach(s=>{const d=document.createElement('div');d.style.padding='6px 0';d.innerHTML=`<strong>${s.name}</strong> <div class='muted'>${s.id} • ${s.class||''}</div>`;el.appendChild(d)});
+  // meal select
+  const ms=document.getElementById('meal-select');ms.innerHTML='<option value="">-- select student --</option>';(db.students||[]).forEach(s=>{const opt=document.createElement('option');opt.value=s.id;opt.textContent=`${s.name} (${s.id})`;ms.appendChild(opt)});
+  // dash students
+  const ds=document.getElementById('dash-students');ds.innerHTML='';(db.students||[]).forEach(s=>{const d=document.createElement('div');d.style.padding='6px 0';d.innerHTML=`${s.name} <div class='muted'>${s.id}</div>`;ds.appendChild(d)})
+}
+
+function updateDash(){const db=DB.load();const tbody=document.querySelector('#att-table tbody');tbody.innerHTML='';const today=(new Date()).toISOString().slice(0,10);
+  (db.students||[]).forEach(s=>{
+    const att=db.attendance?db.attendance.find(a=>a.id===s.id && a.date===today):null;
+    const meal=db.meals?db.meals.find(m=>m.id===s.id && m.date===today):null;
+    const tr=document.createElement('tr');tr.innerHTML=`<td>${s.name}</td><td>${s.id}</td><td>${att?att.time:'—'}</td><td>${meal?meal.time:'—'}</td>`;tbody.appendChild(tr);
+  })
+}
+
+// --- Clear all data ---
+document.getElementById('clear-data').addEventListener('click',()=>{if(confirm('Clear all stored students & attendance?')){localStorage.removeItem(DB.key);ensureDB();renderStudentList();updateDash();alert('Cleared')}})
+
+// initial render
+renderStudentList();updateDash();
+
+// ensure sections are hidden initially
+showSection('register');
+
+</script>
+</body>
+</html>
